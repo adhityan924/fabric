@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fabric · Distributed GPU simulator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=33">
+<script src="app.js?v=33" type="module"></script>
+</head>
+<body>
+<header><div class="row frame">
+  <div class="brand row"><svg width="33" height="33" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 12 12 3H31L22 12ZM3 22 11 14H26L18 22ZM3 32 11 24H19L11 32Z" fill="#006957"/></svg>Fabric</div>
+  <span class="subtitle">Distributed GPU simulator</span>
+  <span class="push badge">Analytic estimates</span>
+  <button id="export">Export JSON</button>
+</div></header>
+<main class="frame">
+  <div class="row heading">
+    <div><div class="eyebrow">Qwen2.5 / BF16</div><h1>Inference planner</h1></div>
+    <nav class="row push" aria-label="Scenarios">
+      <button id="balanced">Balanced</button>
+      <button id="large">Long context</button>
+      <button id="small">Small model</button>
+    </nav>
+  </div>
+  <div class="layout">
+    <aside>
+      <div class="row"><h2>Configuration</h2><button class="push" id="toggle" aria-controls="config">Edit</button></div>
+      <div id="config"></div>
+      <p class="note">All tensors use BF16. Results are calculated in this tab. No GPUs are running.</p>
+    </aside>
+    <div class="view">
+      <section id="metrics" aria-label="Simulation estimates" aria-live="polite" tabindex="-1"></section>
+      <section class="rack">
+        <div class="row"><h2>GPU topology</h2><span class="push" id="hardware"></span></div>
+        <div id="pan" role="group" aria-label="Jump to stage" hidden></div>
+        <div id="map" tabindex="0" aria-label="GPU topology, select a stage to inspect an operation"></div>
+        <div class="row transport"><button id="play">Play trace</button><div class="row" id="wiring"></div></div>
+      </section>
+      <section class="memory">
+        <div class="row"><h2>Peak GPU memory</h2><span class="push" id="capacity"></span></div>
+        <div id="memory"></div>
+        <p id="warning" role="status"></p>
+      </section>
+      <section id="trace">
+        <div class="row"><h2>Pipeline timeline</h2>
+          <div class="push row legend"><span>Prefill</span><span>Decode</span><span>Transfer</span></div>
+        </div>
+        <p class="note" id="trace-note"></p>
+        <div id="timeline"></div>
+        <div class="row controls">
+          <button id="prev" aria-label="Previous operation">Previous</button>
+          <input type="range" id="cursor" aria-label="Operation" min="0" step="1">
+          <button id="next" aria-label="Next operation">Next</button>
+        </div>
+        <div id="explain"></div>
+      </section>
+    </div>
+    <section class="comparison">
+      <div class="row"><h2 id="compare"></h2><span class="push">Same device and workload</span></div>
+      <p class="note">Select a placement to inspect it. Each replica uses dedicated hosts. Host counts and idle capacity can differ.</p>
+      <div class="scroll">
+        <table><thead><tr><th>Placement</th><th>Hosts</th><th>Peak / GPU</th><th>Throughput</th><th>Slowest first token</th><th>Network share</th></tr></thead>
+        <tbody id="table"></tbody></table>
+      </div>
+      <details><summary>Model assumptions and references</summary>
+        <p id="source"></p>
+        <p>Tensor parallelism splits a layer across GPUs. Pipeline stages own consecutive layers. Data parallelism duplicates the model across independent replicas. The prompt pass returns the first token. Each later token must wait for the previous one.</p>
+        <p>Stage time uses the slower of compute at 45% of peak and memory at 70% of peak. Each layer adds two ring reductions. Pipeline transfers use a local link or an assumed dedicated 400 Gb/s network. Both use 70% of one-way bandwidth. No overlap with computation. The copper segment groups communication at the end of an operation for clarity.</p>
+        <p>All requests arrive together and have identical lengths. Four microbatches per replica run in fixed order. Reported first-token time covers the last microbatch. Network share is transfer time divided by occupied stage time. Fixed 8 GB per GPU for runtime and workspace. Fit is an estimate. Fragmentation, congestion, kernel details, extra activation storage and serving overhead can change results.</p>
+      </details>
+    </section>
+  </div>
+</main>
+</body>
+</html>
